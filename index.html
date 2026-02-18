@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Homestead — Self-Hosted Home Lab Build Log</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #1c2128;
+    --bg4: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --text-dim: #6e7681;
+    --accent: #1a8cd8;
+    --accent2: #238636;
+    --accent3: #d29922;
+    --accent4: #a371f7;
+    --red: #f85149;
+    --green: #3fb950;
+    --blue: #58a6ff;
+    --purple: #a371f7;
+    --yellow: #e3b341;
+    --orange: #db6d28;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 15px;
+  }
+
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* HEADER */
+  .site-header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .site-header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    height: 56px;
+    gap: 12px;
+  }
+  .site-header .logo { font-size: 20px; }
+  .site-header .site-name {
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text-muted);
+  }
+  .site-header .sep { color: var(--border); }
+  .site-header .page-name { font-weight: 600; color: var(--text); }
+
+  /* HERO */
+  .hero {
+    background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #0d1f30 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 64px 24px 48px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -10%;
+    width: 60%;
+    height: 200%;
+    background: radial-gradient(ellipse, rgba(26,140,216,0.05) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(26,140,216,0.1);
+    border: 1px solid rgba(26,140,216,0.3);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 13px;
+    color: var(--blue);
+    margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 16px;
+    letter-spacing: -0.5px;
+  }
+  .hero h1 span { color: var(--blue); }
+  .hero-sub {
+    font-size: 17px;
+    color: var(--text-muted);
+    max-width: 680px;
+    margin-bottom: 32px;
+    line-height: 1.7;
+  }
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+  .hero-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .hero-stat .value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--blue);
+  }
+  .hero-stat .label {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* STATUS BANNER */
+  .status-banner {
+    background: rgba(35, 134, 54, 0.1);
+    border: 1px solid rgba(35, 134, 54, 0.3);
+    border-radius: 8px;
+    padding: 12px 20px;
+    margin: 0 24px;
+    max-width: 1052px;
+    margin-left: auto;
+    margin-right: auto;
+    margin-top: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s infinite;
+    flex-shrink: 0;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--green); }
+    50% { opacity: 0.6; box-shadow: 0 0 4px var(--green); }
+  }
+  .status-banner strong { color: var(--green); }
+
+  /* MAIN LAYOUT */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 48px 24px;
+  }
+
+  /* SECTION */
+  .section { margin-bottom: 64px; }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .section-icon.blue { background: rgba(26,140,216,0.15); }
+  .section-icon.green { background: rgba(35,134,54,0.15); }
+  .section-icon.purple { background: rgba(163,113,247,0.15); }
+  .section-icon.yellow { background: rgba(210,153,34,0.15); }
+  .section-icon.orange { background: rgba(219,109,40,0.15); }
+  .section-icon.red { background: rgba(248,81,73,0.15); }
+  .section-title { font-size: 22px; font-weight: 700; }
+  .section-sub { font-size: 13px; color: var(--text-muted); margin-left: auto; }
+
+  /* TABLES */
+  .table-wrap { overflow-x: auto; margin-bottom: 20px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  table th {
+    background: var(--bg3);
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+  }
+  table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  table tr:last-child td { border-bottom: none; }
+  table tr:hover td { background: rgba(48,54,61,0.3); }
+  table td:first-child { font-weight: 500; }
+  table strong { color: var(--text); }
+
+  /* CARDS */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .card:hover {
+    border-color: rgba(88,166,255,0.3);
+    transform: translateY(-2px);
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .card-icon { font-size: 24px; }
+  .card-title { font-weight: 600; font-size: 16px; }
+  .card-port {
+    margin-left: auto;
+    font-size: 11px;
+    background: var(--bg4);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 6px;
+    color: var(--text-muted);
+    font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+  }
+  .card-desc { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+  .card-badge {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-weight: 600;
+  }
+  .badge-ready { background: rgba(35,134,54,0.2); color: var(--green); border: 1px solid rgba(35,134,54,0.3); }
+  .badge-planned { background: rgba(210,153,34,0.15); color: var(--yellow); border: 1px solid rgba(210,153,34,0.3); }
+  .badge-future { background: rgba(48,54,61,0.5); color: var(--text-dim); border: 1px solid var(--border); }
+
+  /* CODE BLOCK / ARCHITECTURE */
+  .arch-block {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .arch-title {
+    background: var(--bg3);
+    padding: 10px 16px;
+    font-size: 12px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    font-family: 'SF Mono', monospace;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .arch-dots { display: flex; gap: 6px; }
+  .arch-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+  }
+  .arch-dot.red { background: #ff5f57; }
+  .arch-dot.yellow { background: #ffbc2e; }
+  .arch-dot.green { background: #28c840; }
+  pre {
+    padding: 20px;
+    font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: auto;
+    color: var(--text);
+    white-space: pre;
+  }
+
+  /* ZONE CARDS */
+  .zone-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .zone-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  .zone-name {
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .zone-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .zone-item:last-child { border-bottom: none; }
+  .zone-item .item-name { color: var(--text-muted); }
+  .zone-item .item-val { font-weight: 500; }
+
+  /* PIPELINE */
+  .pipeline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .pipeline-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px;
+    text-align: center;
+    min-width: 90px;
+  }
+  .pipeline-step .step-icon { font-size: 20px; }
+  .pipeline-step .step-name { font-weight: 600; font-size: 12px; }
+  .pipeline-step .step-detail { color: var(--text-muted); font-size: 11px; }
+  .pipeline-arrow {
+    font-size: 20px;
+    color: var(--border);
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+
+  /* BUDGET */
+  .budget-total {
+    background: linear-gradient(135deg, rgba(26,140,216,0.1), rgba(163,113,247,0.1));
+    border: 1px solid rgba(26,140,216,0.3);
+    border-radius: 10px;
+    padding: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .budget-total .total-label { font-size: 15px; color: var(--text-muted); }
+  .budget-total .total-value { font-size: 32px; font-weight: 700; color: var(--blue); }
+
+  /* TIMELINE */
+  .timeline { position: relative; }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 16px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background: var(--border);
+  }
+  .tl-item {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 24px;
+    position: relative;
+  }
+  .tl-dot {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--bg2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+  }
+  .tl-dot.done { border-color: var(--green); background: rgba(35,134,54,0.15); }
+  .tl-dot.active { border-color: var(--blue); background: rgba(26,140,216,0.15); }
+  .tl-dot.soon { border-color: var(--yellow); background: rgba(210,153,34,0.1); }
+  .tl-content { flex: 1; padding-top: 4px; }
+  .tl-date { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+  .tl-title { font-weight: 600; margin-bottom: 6px; }
+  .tl-items {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .tl-items li {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding-left: 16px;
+    position: relative;
+  }
+  .tl-items li::before { content: '·'; position: absolute; left: 4px; color: var(--text-dim); }
+
+  /* PRINCIPLES */
+  .principles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .principle {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .principle-icon { font-size: 20px; flex-shrink: 0; }
+  .principle-text { font-size: 13px; }
+  .principle-text strong { display: block; margin-bottom: 2px; }
+  .principle-text span { color: var(--text-muted); }
+
+  /* CALLOUT */
+  .callout {
+    border-left: 3px solid var(--blue);
+    background: rgba(26,140,216,0.06);
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  .callout.warning { border-color: var(--yellow); background: rgba(210,153,34,0.06); }
+  .callout.success { border-color: var(--green); background: rgba(35,134,54,0.06); }
+
+  /* FOOTER */
+  .site-footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 24px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    background: var(--bg2);
+  }
+  .site-footer strong { color: var(--text); }
+
+  /* RESPONSIVE */
+  @media (max-width: 700px) {
+    .hero { padding: 40px 16px 32px; }
+    .container { padding: 32px 16px; }
+    .pipeline { flex-direction: column; }
+    .pipeline-arrow { transform: rotate(90deg); }
+    .card-grid { grid-template-columns: 1fr; }
+    .budget-total { flex-direction: column; }
+    .tl-dot { width: 28px; height: 28px; }
+    .hero-meta { gap: 12px; }
+  }
+
+  /* TAGS / CHIPS */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    margin: 2px;
+    font-weight: 500;
+  }
+  .tag-blue { background: rgba(26,140,216,0.15); color: var(--blue); border: 1px solid rgba(26,140,216,0.3); }
+  .tag-green { background: rgba(35,134,54,0.15); color: var(--green); border: 1px solid rgba(35,134,54,0.3); }
+  .tag-purple { background: rgba(163,113,247,0.15); color: var(--purple); border: 1px solid rgba(163,113,247,0.3); }
+  .tag-yellow { background: rgba(210,153,34,0.15); color: var(--yellow); border: 1px solid rgba(210,153,34,0.3); }
+
+  /* TOC */
+  .toc {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 48px;
+  }
+  .toc-title { font-weight: 700; margin-bottom: 12px; font-size: 14px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .toc-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 4px;
+    list-style: none;
+  }
+  .toc-list li a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--text-muted);
+    transition: background 0.15s, color 0.15s;
+  }
+  .toc-list li a:hover {
+    background: var(--bg3);
+    color: var(--text);
+    text-decoration: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="site-header">
+  <div class="site-header-inner">
+    <span class="logo">🔨</span>
+    <span class="site-name">The Workshop</span>
+    <span class="sep">›</span>
+    <span class="page-name">Project Homestead</span>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">
+      🏠 Build Log #001 &nbsp;·&nbsp; Last updated: 18 Feb 2026
+    </div>
+    <h1>Project <span>Homestead</span><br>Self-Hosted Home Lab</h1>
+    <p class="hero-sub">
+      Replacing every cloud service and smart speaker with a self-hosted, privacy-respecting,
+      AI-controlled home infrastructure. NAS + media server + AI music curation + voice control
+      + ebook library for the wife. Basil at the centre of everything.
+    </p>
+    <div class="hero-meta">
+      <div class="hero-stat">
+        <span class="value">£2k</span>
+        <span class="label">Initial Budget</span>
+      </div>
+      <div class="hero-stat">
+        <span class="value">20+</span>
+        <span class="label">Docker Containers</span>
+      </div>
+      <div class="hero-stat">
+        <span class="value">3</span>
+        <span class="label">Audio Zones</span>
+      </div>
+      <div class="hero-stat">
+        <span class="value">4-bay</span>
+        <span class="label">NAS + 2× 4TB</span>
+      </div>
+      <div class="hero-stat">
+        <span class="value">Apr 1</span>
+        <span class="label">Paige Launch Day</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATUS -->
+<div class="status-banner">
+  <div class="status-dot"></div>
+  <span><strong>Live status:</strong> NAS ordered &amp; configured · Drives arriving ~19 Feb · Docker stack ready to deploy · Phase 1 voice testing queued</span>
+</div>
+
+<!-- MAIN -->
+<main class="container">
+
+  <!-- TABLE OF CONTENTS -->
+  <div class="toc">
+    <div class="toc-title">Contents</div>
+    <ul class="toc-list">
+      <li><a href="#principles">🎯 Principles</a></li>
+      <li><a href="#architecture">🏗️ Architecture</a></li>
+      <li><a href="#nas">💾 NAS Hardware</a></li>
+      <li><a href="#media">🎬 Media Stack</a></li>
+      <li><a href="#music">🎵 Music System</a></li>
+      <li><a href="#sound">🔊 Sound System</a></li>
+      <li><a href="#voice">🎤 Voice Pipeline</a></li>
+      <li><a href="#photos">📷 Immich</a></li>
+      <li><a href="#books">📚 Kavita + Paige</a></li>
+      <li><a href="#docker">🐳 Full Docker Inventory</a></li>
+      <li><a href="#network">🌐 Network</a></li>
+      <li><a href="#budget">💷 Budget</a></li>
+      <li><a href="#roadmap">🗺️ Roadmap</a></li>
+    </ul>
+  </div>
+
+  <!-- PRINCIPLES -->
+  <section class="section" id="principles">
+    <div class="section-header">
+      <div class="section-icon blue">🎯</div>
+      <h2 class="section-title">Principles</h2>
+    </div>
+    <div class="principles">
+      <div class="principle">
+        <span class="principle-icon">🏠</span>
+        <div class="principle-text">
+          <strong>Self-Hosted First</strong>
+          <span>If it can run locally, it runs locally. No cloud dependencies for critical services.</span>
+        </div>
+      </div>
+      <div class="principle">
+        <span class="principle-icon">🤖</span>
+        <div class="principle-text">
+          <strong>Basil-Centric</strong>
+          <span>Basil (OpenClaw AI) at the centre of everything. Voice, automation, recommendations.</span>
+        </div>
+      </div>
+      <div class="principle">
+        <span class="principle-icon">🔒</span>
+        <div class="principle-text">
+          <strong>Privacy-First</strong>
+          <span>No Alexa. No Google listening. Wake word processing stays on the device.</span>
+        </div>
+      </div>
+      <div class="principle">
+        <span class="principle-icon">👨‍👩‍👧</span>
+        <div class="principle-text">
+          <strong>Family-Reliable</strong>
+          <span>If it breaks at 9pm, Chrissie can't use it. WAF matters. No plex-like rough edges.</span>
+        </div>
+      </div>
+      <div class="principle">
+        <span class="principle-icon">💷</span>
+        <div class="principle-text">
+          <strong>Budget-Conscious</strong>
+          <span>£1-2k per subsystem. Buy-once quality hardware, not disposable kit.</span>
+        </div>
+      </div>
+      <div class="principle">
+        <span class="principle-icon">📈</span>
+        <div class="principle-text">
+          <strong>Incremental</strong>
+          <span>Room-by-room rollout. Test before committing to the next zone.</span>
+        </div>
+      </div>
+    </div>
+    <div class="callout">
+      <strong>The house:</strong> 3-4 bed detached in Hampshire, UK. ~171m² main house + 28m² outbuilding. Virgin Media 1Gbit WAN. Asus ZenWiFi mesh throughout.
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE -->
+  <section class="section" id="architecture">
+    <div class="section-header">
+      <div class="section-icon purple">🏗️</div>
+      <h2 class="section-title">Architecture</h2>
+    </div>
+    <div class="arch-block">
+      <div class="arch-title">
+        <div class="arch-dots">
+          <div class="arch-dot red"></div>
+          <div class="arch-dot yellow"></div>
+          <div class="arch-dot green"></div>
+        </div>
+        architecture.txt
+      </div>
+<pre>
+┌─────────────────────────────────────────────────────────────┐
+│                    Mac Mini M4 16GB                          │
+│               192.168.50.85 · Basil's Brain                  │
+│                                                              │
+│  Basil (OpenClaw)  │  Home Assistant  │  Music Assistant    │
+│  Paige (2nd agent) │  Whisper STT     │  Spotify + NAS      │
+│  Claude Opus 4.6   │  Piper TTS       │  Speaker control    │
+│  Telegram bots     │  Tapo plugs      │                     │
+│                    │  Voice pipelines  │                     │
+└──────────────────────────┬──────────────────────────────────┘
+                           │ LAN (wired Cat6)
+┌──────────────────────────▼──────────────────────────────────┐
+│              UGREEN DXP4800 Plus NAS                         │
+│        192.168.50.90 · wired 2.5GbE · UGOS Pro              │
+│                                                              │
+│  Portainer │ AdGuard   │ Navidrome │ Immich   │ Jellyfin    │
+│  Kavita    │ Readarr   │ Sonarr    │ Radarr   │ Prowlarr    │
+│  qBit+VPN  │ Bazarr    │ autobrr   │ Paperless│ Vaultwarden │
+│  Jellyseerr│ Recyclarr │ Unpackerr │ FlareSolverr            │
+└──────────────────────────┬──────────────────────────────────┘
+             ┌─────────────┼─────────────┐
+             ▼             ▼             ▼
+     WiiM Sound Lite   Voice PE ×3   Tapo plugs ×3
+     Kitchen + Upstairs  Kitchen        Lounge lamp
+     + Lounge            Upstairs       2× BTC miners
+                         Lounge
+
+Data flows:
+  Wake word → Voice PE → HA Assist → Whisper → Basil → Piper → WiiM
+  Spotify → Music Assistant → WiiM (Spotify Connect)
+  Navidrome → Music Assistant → WiiM (Subsonic API)
+  Readarr → qBit+VPN → Kavita → Kobo (OPDS)
+  Radarr/Sonarr → qBit+VPN → Jellyfin → TV/Jellyseerr
+</pre>
+    </div>
+  </section>
+
+  <!-- NAS HARDWARE -->
+  <section class="section" id="nas">
+    <div class="section-header">
+      <div class="section-icon blue">💾</div>
+      <h2 class="section-title">NAS — UGREEN DXP4800 Plus</h2>
+      <span class="section-sub">
+        <span class="tag tag-green">✅ Ordered</span>
+      </span>
+    </div>
+
+    <div class="callout success">
+      <strong>Decision made:</strong> UGREEN DXP4800 Plus won over Synology DS923+. Better hardware per pound — 10GbE built-in, Intel 12th-gen with Quick Sync iGPU (hardware transcoding for Jellyfin), DDR5 RAM, 128GB boot SSD.
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Spec</th><th>Detail</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>CPU</td><td>Intel Pentium Gold 8505 (5c/6t, up to 4.4GHz, Quick Sync iGPU)</td></tr>
+          <tr><td>RAM</td><td>8GB DDR5 (stock) · expandable to 64GB</td></tr>
+          <tr><td>Storage bays</td><td>4-bay · 128GB boot SSD</td></tr>
+          <tr><td>Networking</td><td>10GbE + 2.5GbE + 2× M.2 NVMe slots</td></tr>
+          <tr><td>OS</td><td>UGOS Pro (Debian-based, full Docker support)</td></tr>
+          <tr><td>Static IP</td><td>192.168.50.90 (wired Cat6/Cat8)</td></tr>
+          <tr><td>Docker deploy</td><td>Always via Compose / Portainer Stacks — never the GUI (networking bugs)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin: 24px 0 12px; font-size: 16px;">Shopping List</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Source</th><th>Price</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>UGREEN DXP4800 Plus</strong> (diskless)</td><td>Scan UK / Amazon</td><td>£465-£516</td></tr>
+          <tr><td>2× Seagate IronWolf 4TB (ST4000VN006)</td><td>Broadband Buyer</td><td>£172 (£86 each)</td></tr>
+          <tr><td>UGREEN US3000 120W DC UPS</td><td>Amazon UK</td><td>£85</td></tr>
+          <tr><td>DDR5-4800 SODIMM (8GB or 16GB)</td><td>TBD</td><td>£62-£176</td></tr>
+          <tr><td>Cat6 Ethernet cable</td><td>Amazon</td><td>£5</td></tr>
+          <tr><td><strong>Total</strong></td><td></td><td><strong>£778-£955</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warning">
+      <strong>⚠️ RAM note:</strong> Global DDR5 shortage ("RAMmageddon") — prices tripled since Sep 2025, expected through Q4 2027. Plan: start with stock 8GB, buy upgrade when prices stabilise or a deal appears.
+    </div>
+
+    <h3 style="margin: 24px 0 12px; font-size: 16px;">Storage & Backup Strategy</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Layer</th><th>Method</th><th>Protects Against</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>On-device</td><td>RAID 1 (2× 4TB = 4TB usable)</td><td>Single drive failure</td></tr>
+          <tr><td>Off-site</td><td>rclone → Backblaze B2</td><td>Photos, passwords, documents</td></tr>
+          <tr><td>MacBook</td><td>Time Machine → NAS</td><td>Laptop loss</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout warning">
+      <strong>RAID is NOT backup.</strong> Drive failure protection ≠ backup. Three-copy rule: original + local RAID + off-site B2.
+    </div>
+  </section>
+
+  <!-- MEDIA STACK -->
+  <section class="section" id="media">
+    <div class="section-header">
+      <div class="section-icon orange">🎬</div>
+      <h2 class="section-title">Media Stack — Jellyfin + *arr</h2>
+    </div>
+
+    <p style="margin-bottom: 20px; color: var(--text-muted); font-size: 14px;">
+      Full automated media pipeline. Jellyseerr for family requests → Sonarr/Radarr manage TV/movies → Prowlarr finds torrents → qBittorrent downloads via Gluetun VPN → Unpackerr extracts → Jellyfin serves. Hardware transcoding via Intel Quick Sync iGPU.
+    </p>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🎞️</span>
+          <span class="card-title">Jellyfin</span>
+          <span class="card-port">:8096</span>
+        </div>
+        <p class="card-desc">Media server. Hardware transcoding via Intel Quick Sync iGPU on the NAS CPU. No Plex pass needed.</p>
+        <span class="card-badge badge-ready">Ready to deploy</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">📺</span>
+          <span class="card-title">Jellyseerr</span>
+          <span class="card-port">:5055</span>
+        </div>
+        <p class="card-desc">Family-friendly media request UI. "Add The Matrix" style UX for the wife.</p>
+        <span class="card-badge badge-ready">Ready to deploy</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">📡</span>
+          <span class="card-title">Sonarr</span>
+          <span class="card-port"></span>
+        </div>
+        <p class="card-desc">TV show manager. Monitors, searches, downloads, renames and imports episodes automatically.</p>
+        <span class="card-badge badge-ready">Ready to deploy</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🎬</span>
+          <span class="card-title">Radarr</span>
+          <span class="card-port"></span>
+        </div>
+        <p class="card-desc">Movie manager. Same workflow as Sonarr, for films.</p>
+        <span class="card-badge badge-ready">Ready to deploy</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🔍</span>
+          <span class="card-title">Prowlarr</span>
+          <span class="card-port"></span>
+        </div>
+        <p class="card-desc">Indexer manager. Connects torrent/usenet indexers to all the *arr apps in one place.</p>
+        <span class="card-badge badge-ready">Ready to deploy</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🌩️</span>
+          <span class="card-title">FlareSolverr</span>
+          <span class="card-port">:8191</span>
+        </div>
+        <p class="card-desc">Cloudflare bypass proxy for Prowlarr indexers that have bot protection.</p>
+        <span class="card-badge badge-ready">Ready to deploy</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🌀</span>
+          <span class="card-title">qBittorrent + Gluetun</span>
+          <span class="card-port">:8080</span>
+        </div>
+        <p class="card-desc">Torrent client routing all traffic through Gluetun VPN container. No VPN = no download.</p>
+        <span class="card-badge badge-ready">Ready to deploy</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">⚡</span>
+          <span class="card-title">autobrr</span>
+          <span class="card-port"></span>
+        </div>
+        <p class="card-desc">IRC announce → instant torrent grab. Races to snatch releases the moment they drop.</p>
+        <span class="card-badge badge-ready">Ready to deploy</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🗣️</span>
+          <span class="card-title">Bazarr</span>
+          <span class="card-port"></span>
+        </div>
+        <p class="card-desc">Automatic subtitle downloader and manager for Sonarr/Radarr libraries.</p>
+        <span class="card-badge badge-ready">Ready to deploy</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">♻️</span>
+          <span class="card-title">Recyclarr</span>
+          <span class="card-port"></span>
+        </div>
+        <p class="card-desc">Auto-syncs TRaSH Guides quality profiles to Sonarr/Radarr. Runs 3 AM daily.</p>
+        <span class="card-badge badge-ready">Ready to deploy</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">📦</span>
+          <span class="card-title">Unpackerr</span>
+          <span class="card-port"></span>
+        </div>
+        <p class="card-desc">Watches download folder, auto-extracts RAR/ZIP archives when complete.</p>
+        <span class="card-badge badge-ready">Ready to deploy</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- MUSIC -->
+  <section class="section" id="music">
+    <div class="section-header">
+      <div class="section-icon green">🎵</div>
+      <h2 class="section-title">Music — Navidrome + Basil DJ</h2>
+    </div>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🎧</span>
+          <span class="card-title">Navidrome</span>
+          <span class="card-port">:4533</span>
+        </div>
+        <p class="card-desc">Self-hosted music streaming server. Subsonic API means it works with Music Assistant, any Subsonic app (DSub, Symfonium, Ultrasonic). Full library metadata, playlists, scrobbling.</p>
+        <span class="card-badge badge-ready">Ready to deploy</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🤖</span>
+          <span class="card-title">Basil DJ</span>
+          <span class="card-port"></span>
+        </div>
+        <p class="card-desc">AI-powered music curation by Basil. Mood-based playlists, time-of-day recommendations, occasion mixes. Ask via voice or Telegram: "play something chill for cooking".</p>
+        <span class="card-badge badge-planned">In development</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🎼</span>
+          <span class="card-title">Music Assistant</span>
+          <span class="card-port"></span>
+        </div>
+        <p class="card-desc">HA addon that unifies Spotify + Navidrome. Single control point for all sources → all speakers. "Play Spotify" or "Play from NAS" — same voice command, same result.</p>
+        <span class="card-badge badge-planned">Phase 2</span>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>Music sources unified:</strong> Spotify (via Spotify Connect) + Navidrome (via Subsonic API) both flow through Music Assistant in Home Assistant. Control from voice, app, or Basil.
+    </div>
+  </section>
+
+  <!-- SOUND SYSTEM -->
+  <section class="section" id="sound">
+    <div class="section-header">
+      <div class="section-icon yellow">🔊</div>
+      <h2 class="section-title">Sound System — WiiM × 3 Zones</h2>
+      <span class="section-sub">
+        <span class="tag tag-yellow">Plan locked</span>
+      </span>
+    </div>
+
+    <div class="callout success">
+      <strong>Replacing:</strong> Amazon Echo (lounge) + Echo Dot (kitchen). Samsung HW-Q600C soundbar in lounge stays as dedicated TV system — untouched.
+    </div>
+
+    <div class="zone-grid">
+      <div class="zone-card">
+        <div class="zone-name">🍳 Kitchen</div>
+        <div class="zone-item"><span class="item-name">Speaker</span><span class="item-val">WiiM Sound Lite</span></div>
+        <div class="zone-item"><span class="item-name">Voice</span><span class="item-val">HA Voice PE</span></div>
+        <div class="zone-item"><span class="item-name">Cost</span><span class="item-val">£285</span></div>
+        <div class="zone-item"><span class="item-name">Phase</span><span class="item-val">Phase 1 → 2</span></div>
+      </div>
+      <div class="zone-card">
+        <div class="zone-name">🛋️ Lounge</div>
+        <div class="zone-item"><span class="item-name">Speaker</span><span class="item-val">WiiM Sound Lite</span></div>
+        <div class="zone-item"><span class="item-name">Voice</span><span class="item-val">HA Voice PE</span></div>
+        <div class="zone-item"><span class="item-name">Cost</span><span class="item-val">£285</span></div>
+        <div class="zone-item"><span class="item-name">Phase</span><span class="item-val">Phase 3</span></div>
+      </div>
+      <div class="zone-card">
+        <div class="zone-name">🏠 Upstairs Hall</div>
+        <div class="zone-item"><span class="item-name">Speaker</span><span class="item-val">WiiM Sound Lite</span></div>
+        <div class="zone-item"><span class="item-name">Voice</span><span class="item-val">HA Voice PE</span></div>
+        <div class="zone-item"><span class="item-name">Cost</span><span class="item-val">£285</span></div>
+        <div class="zone-item"><span class="item-name">Phase</span><span class="item-val">Phase 3</span></div>
+      </div>
+      <div class="zone-card" style="opacity: 0.6;">
+        <div class="zone-name">🌿 Garden (Deferred)</div>
+        <div class="zone-item"><span class="item-name">Speaker</span><span class="item-val">WiiM Amp + outdoor passive</span></div>
+        <div class="zone-item"><span class="item-name">Voice</span><span class="item-val">TBD</span></div>
+        <div class="zone-item"><span class="item-name">Cost</span><span class="item-val">~£400-450</span></div>
+        <div class="zone-item"><span class="item-name">Phase</span><span class="item-val">Summer 2026</span></div>
+      </div>
+    </div>
+
+    <h3 style="margin: 28px 0 12px; font-size: 16px;">Why WiiM?</h3>
+    <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 8px;">
+      Spotify Connect + Chromecast + AirPlay 2 + DLNA + LinkPlay native multi-room. Fully local control, no cloud dependency.
+      £229 matches Sonos Era 100 sound quality. CES 2026 award winner.
+    </p>
+  </section>
+
+  <!-- VOICE PIPELINE -->
+  <section class="section" id="voice">
+    <div class="section-header">
+      <div class="section-icon purple">🎤</div>
+      <h2 class="section-title">Voice Pipeline — "Hey Basil"</h2>
+    </div>
+
+    <p style="margin-bottom: 20px; color: var(--text-muted); font-size: 14px;">
+      Fully local voice pipeline. Nothing leaves the house. Wake word detection → speech recognition → Basil processing → voice response. Estimated latency: 3-5 seconds.
+    </p>
+
+    <div class="pipeline">
+      <div class="pipeline-step">
+        <span class="step-icon">🎙️</span>
+        <span class="step-name">Wake Word</span>
+        <span class="step-detail">"Hey Basil"</span>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">
+        <span class="step-icon">🔊</span>
+        <span class="step-name">Voice PE</span>
+        <span class="step-detail">XMOS echo cancel</span>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">
+        <span class="step-icon">🏠</span>
+        <span class="step-name">HA Assist</span>
+        <span class="step-detail">ESPHome</span>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">
+        <span class="step-icon">📝</span>
+        <span class="step-name">Whisper STT</span>
+        <span class="step-detail">Local · Mac Mini</span>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">
+        <span class="step-icon">🤖</span>
+        <span class="step-name">Basil</span>
+        <span class="step-detail">OpenClaw · Claude</span>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">
+        <span class="step-icon">🗣️</span>
+        <span class="step-name">Piper TTS</span>
+        <span class="step-detail">Local · Mac Mini</span>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">
+        <span class="step-icon">📢</span>
+        <span class="step-name">WiiM</span>
+        <span class="step-detail">Room speaker</span>
+      </div>
+    </div>
+
+    <div class="callout warning">
+      <strong>Pending:</strong> mDNS/multicast compatibility must be tested on Asus mesh before buying WiiM speakers. Custom Basil ↔ HA middleware needed (official Anthropic HA integration calls API directly, not OpenClaw).
+    </div>
+  </section>
+
+  <!-- IMMICH -->
+  <section class="section" id="photos">
+    <div class="section-header">
+      <div class="section-icon blue">📷</div>
+      <h2 class="section-title">Immich — Self-Hosted Google Photos</h2>
+    </div>
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">📷</span>
+          <span class="card-title">Immich</span>
+          <span class="card-port">:8212</span>
+        </div>
+        <p class="card-desc">Google Photos replacement. Face recognition, AI auto-tagging, mobile backup app for iOS/Android, shared albums, map view. All local, all private.</p>
+        <span class="card-badge badge-ready">Ready to deploy</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🖼️</span>
+          <span class="card-title">Immich Kiosk</span>
+          <span class="card-port"></span>
+        </div>
+        <p class="card-desc">Digital photo frame mode on old Fire tablet. Pulls from Immich library, shows photos slideshow on kitchen counter.</p>
+        <span class="card-badge badge-planned">Planned</span>
+      </div>
+    </div>
+    <div class="callout">
+      <strong>Migration plan:</strong> Consolidate Google Photos + iCloud + old drives → Immich on NAS. Face recognition runs on Intel iGPU.
+    </div>
+  </section>
+
+  <!-- KAVITA + PAIGE -->
+  <section class="section" id="books">
+    <div class="section-header">
+      <div class="section-icon purple">📚</div>
+      <h2 class="section-title">Kavita + Paige — Chrissie's Ebook Library</h2>
+      <span class="section-sub">
+        <span class="tag tag-purple">🎂 Launching 1 April</span>
+      </span>
+    </div>
+
+    <div class="callout success">
+      <strong>Birthday surprise for Chrissie (1 April 2026).</strong> A curated ebook library, Kobo reader, and a personal AI book librarian who knows her taste — all self-hosted, all private.
+    </div>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">📚</span>
+          <span class="card-title">Kavita</span>
+          <span class="card-port">:5000</span>
+        </div>
+        <p class="card-desc">eBook server with OPDS support. Chrissie browses and downloads books directly to her Kobo over WiFi. Curated shelves: "Picked for You", "Quick Reads", "Because You Loved..."</p>
+        <span class="card-badge badge-ready">Ready to deploy</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">📖</span>
+          <span class="card-title">Readarr</span>
+          <span class="card-port">:8787</span>
+        </div>
+        <p class="card-desc">eBook/audiobook manager. Auto-downloads new titles, imports to Kavita library. Seeded from Chrissie's Kindle reading history.</p>
+        <span class="card-badge badge-ready">Ready to deploy</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🎨</span>
+          <span class="card-title">Kobo Libra Colour</span>
+          <span class="card-port">~£180</span>
+        </div>
+        <p class="card-desc">KOReader installed for OPDS support. Pre-loaded with 50-100+ books (murder mystery, psych thriller, cosy crime). Hidden until 1 April.</p>
+        <span class="card-badge badge-planned">March purchase</span>
+      </div>
+      <div class="card" style="border-color: rgba(163,113,247,0.4);">
+        <div class="card-header">
+          <span class="card-icon">🌸</span>
+          <span class="card-title">Paige</span>
+          <span class="card-port">Telegram bot</span>
+        </div>
+        <p class="card-desc">Warm, bookish AI librarian. Second OpenClaw agent on same Mac Mini. Knows Chrissie's taste, makes weekly recommendations, celebrates reading milestones. NOT Basil — different personality, different workspace.</p>
+        <span class="card-badge badge-planned">March build</span>
+      </div>
+    </div>
+
+    <h3 style="margin: 28px 0 12px; font-size: 16px;">Paige — Personality</h3>
+    <div class="callout">
+      Warm, knowledgeable, British English. Like a friend who runs an indie bookshop and knows your taste. Never mentions being AI, never uses technical jargon. Weekly reading digest (Sunday 10:00). Recommendation engine: Kavita API → reading history + ratings → Claude Opus → curated list → "Picked for You" shelf updated.
+    </div>
+  </section>
+
+  <!-- DOCKER INVENTORY -->
+  <section class="section" id="docker">
+    <div class="section-header">
+      <div class="section-icon blue">🐳</div>
+      <h2 class="section-title">Full Docker Inventory</h2>
+    </div>
+
+    <h3 style="margin-bottom: 12px; font-size: 15px; color: var(--text-muted);">Core Infrastructure</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Service</th><th>Port</th><th>Description</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Portainer</strong></td><td>:9000</td><td>Docker management UI — deploy first, manage everything else from here</td><td><span class="card-badge badge-ready">Deploy first</span></td></tr>
+          <tr><td><strong>AdGuard Home</strong></td><td>:9080 / :53</td><td>Network-wide ad blocking + custom DNS server for the household</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+          <tr><td><strong>Vaultwarden</strong></td><td>:8812</td><td>Self-hosted Bitwarden. Password manager for the whole family</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin: 24px 0 12px; font-size: 15px; color: var(--text-muted);">Media & Photos</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Service</th><th>Port</th><th>Description</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Jellyfin</strong></td><td>:8096</td><td>Media server with Intel Quick Sync hardware transcoding</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+          <tr><td><strong>Immich</strong></td><td>:8212</td><td>Self-hosted Google Photos (face recognition, AI tagging, mobile app)</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+          <tr><td><strong>Navidrome</strong></td><td>:4533</td><td>Music streaming server with Subsonic API</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+          <tr><td><strong>Kavita</strong></td><td>:5000</td><td>eBook server with OPDS for Kobo/KOReader</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin: 24px 0 12px; font-size: 15px; color: var(--text-muted);">Media Automation (*arr Stack)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Service</th><th>Port</th><th>Description</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Sonarr</strong></td><td>—</td><td>TV show manager (monitors, searches, imports)</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+          <tr><td><strong>Radarr</strong></td><td>—</td><td>Movie manager (monitors, searches, imports)</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+          <tr><td><strong>Readarr</strong></td><td>:8787</td><td>eBook/audiobook manager</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+          <tr><td><strong>Prowlarr</strong></td><td>—</td><td>Indexer manager (single source for all *arrs)</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+          <tr><td><strong>Bazarr</strong></td><td>—</td><td>Automatic subtitle downloader</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+          <tr><td><strong>qBittorrent</strong></td><td>:8080</td><td>Torrent client (routes through Gluetun VPN)</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+          <tr><td><strong>Gluetun</strong></td><td>—</td><td>VPN container — all torrent traffic routes through this</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+          <tr><td><strong>autobrr</strong></td><td>—</td><td>IRC announce → instant torrent grab</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+          <tr><td><strong>Jellyseerr</strong></td><td>:5055</td><td>Family-friendly media request UI</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+          <tr><td><strong>FlareSolverr</strong></td><td>:8191</td><td>Cloudflare bypass proxy for Prowlarr</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+          <tr><td><strong>Recyclarr</strong></td><td>—</td><td>Auto-syncs TRaSH Guides quality profiles (3 AM daily)</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+          <tr><td><strong>Unpackerr</strong></td><td>—</td><td>Auto-extracts RAR/ZIP from completed downloads</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin: 24px 0 12px; font-size: 15px; color: var(--text-muted);">Documents</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Service</th><th>Port</th><th>Description</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Paperless-ngx</strong></td><td>:8777</td><td>Document management with OCR. Scan, tag, search, done.</td><td><span class="card-badge badge-ready">Ready</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin: 24px 0 12px; font-size: 15px; color: var(--text-muted);">Planned — Next Wave</h3>
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🔔</span><span class="card-title">ntfy</span></div>
+        <p class="card-desc">Push notifications from any script or automation. 50MB RAM footprint.</p>
+        <span class="card-badge badge-planned">Planned</span>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-icon">📊</span><span class="card-title">Uptime Kuma</span></div>
+        <p class="card-desc">Service monitoring dashboard. Know when something's down before Chrissie tells me.</p>
+        <span class="card-badge badge-planned">Planned</span>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🏠</span><span class="card-title">Homarr</span></div>
+        <p class="card-desc">Family dashboard / homepage for all services. One URL to rule them all.</p>
+        <span class="card-badge badge-planned">Planned</span>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-icon">📄</span><span class="card-title">Stirling-PDF</span></div>
+        <p class="card-desc">50+ PDF tools — merge, split, OCR, sign, compress. Self-hosted ILovePDF.</p>
+        <span class="card-badge badge-planned">Planned</span>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-icon">⚙️</span><span class="card-title">n8n</span></div>
+        <p class="card-desc">Visual automation — self-hosted Zapier with 400+ integrations. For the complex stuff.</p>
+        <span class="card-badge badge-planned">Planned</span>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-icon">💰</span><span class="card-title">Actual Budget</span></div>
+        <p class="card-desc">Self-hosted YNAB. Zero-based budgeting, offline-first, no subscription.</p>
+        <span class="card-badge badge-planned">Planned</span>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-icon">📰</span><span class="card-title">FreshRSS</span></div>
+        <p class="card-desc">Self-hosted RSS reader. Replace the algorithmic feeds with a curated one.</p>
+        <span class="card-badge badge-planned">Planned</span>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-icon">📹</span><span class="card-title">Frigate NVR</span></div>
+        <p class="card-desc">AI security cameras with Intel iGPU + optional Coral TPU. Future phase — camera hardware needed first.</p>
+        <span class="card-badge badge-future">Future</span>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🎮</span><span class="card-title">RomM</span></div>
+        <p class="card-desc">Retro gaming in browser. N64, GBA, PS1, SNES — all emulated, all in-browser.</p>
+        <span class="card-badge badge-future">Future</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- NETWORK -->
+  <section class="section" id="network">
+    <div class="section-header">
+      <div class="section-icon green">🌐</div>
+      <h2 class="section-title">Network</h2>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Device</th><th>Location</th><th>Connection</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Asus RT-AX58U</strong> (WiFi 6 AX3000)</td><td>Lounge (ground)</td><td>WAN → Virgin Media 1Gbit (bridge mode)</td></tr>
+          <tr><td><strong>Asus ZenWiFi XD6S</strong> (AX5400)</td><td>Kitchen (ground)</td><td>Wireless backhaul → Ethernet backhaul (planned)</td></tr>
+          <tr><td><strong>Asus ZenWiFi XD6</strong> (AX5400)</td><td>Bedroom 3 (ground)</td><td>Wireless backhaul → moving to garden/outbuilding</td></tr>
+          <tr><td><strong>Asus ZenWiFi XD6</strong> (AX5400)</td><td>Office (first floor)</td><td>Wireless backhaul · PC wired in</td></tr>
+          <tr><td><strong>Mac Mini M4</strong></td><td>Office</td><td>Currently WiFi → wiring to router (LAN1)</td></tr>
+          <tr><td><strong>UGREEN NAS</strong></td><td>Office</td><td>Wired Cat6 to router (LAN2)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 20px;">
+      <div class="callout warning">
+        <strong>Issue 1:</strong> Kitchen + Bedroom 3 nodes ~3m apart — interfere on same 5GHz channels. Fix: move Bedroom 3 node to garden.
+      </div>
+      <div class="callout warning">
+        <strong>Issue 2:</strong> All wireless backhaul, no dedicated band. Fix: run Ethernet to kitchen node (~£30-40, half a Saturday along west wall).
+      </div>
+      <div class="callout warning">
+        <strong>Issue 3:</strong> No garden/outbuilding coverage — blocks garden audio zone and future cameras.
+      </div>
+      <div class="callout warning">
+        <strong>Critical:</strong> mDNS/multicast untested on Asus mesh. Must verify in Phase 1 before buying WiiM speakers.
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top: 16px;">
+      <strong>Tailscale:</strong> Running on Mac Mini + MacBook. NAS Tailscale pending. Subnet: 192.168.50.0/24
+    </div>
+  </section>
+
+  <!-- BUDGET -->
+  <section class="section" id="budget">
+    <div class="section-header">
+      <div class="section-icon yellow">💷</div>
+      <h2 class="section-title">Budget</h2>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Project</th><th>Budget</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>NAS</strong> (hardware + drives + UPS + RAM)</td><td>£778-£955</td><td><span class="card-badge badge-ready">Ordered · drives arriving ~19 Feb</span></td></tr>
+          <tr><td><strong>Sound System</strong> (3 zones)</td><td>£855</td><td><span class="card-badge badge-planned">Plan locked · Phase 1 next</span></td></tr>
+          <tr><td><strong>Paige / eBook Library</strong> (Kobo + books)</td><td>£240-£270</td><td><span class="card-badge badge-planned">March purchase</span></td></tr>
+          <tr><td><strong>Network</strong> (Ethernet backhaul cable run)</td><td>£30-£40</td><td><span class="card-badge badge-future">When time allows</span></td></tr>
+          <tr><td colspan="3" style="padding: 0;"></td></tr>
+          <tr><td><strong>Garden Audio Zone</strong> (Phase 4)</td><td>~£400-£450</td><td><span class="card-badge badge-future">Spring/Summer 2026</span></td></tr>
+          <tr><td><strong>Security Cameras</strong> (Frigate)</td><td>~£400</td><td><span class="card-badge badge-future">Long-term</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="budget-total">
+      <div>
+        <div class="total-label">Initial investment (NAS + audio + Paige + network)</div>
+        <div class="total-value">~£1,900-£2,120</div>
+      </div>
+      <div>
+        <div class="total-label">12-month total estimate</div>
+        <div class="total-value" style="color: var(--purple);">£3,000-£4,000</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section class="section" id="roadmap">
+    <div class="section-header">
+      <div class="section-icon red">🗺️</div>
+      <h2 class="section-title">Roadmap</h2>
+    </div>
+
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-dot done">✅</div>
+        <div class="tl-content">
+          <div class="tl-date">Complete</div>
+          <div class="tl-title">Foundation</div>
+          <ul class="tl-items">
+            <li>NAS hardware selected (UGREEN DXP4800 Plus) and ordered</li>
+            <li>UGOS Pro configured, static IP set (192.168.50.90)</li>
+            <li>Docker stack designed and documented</li>
+            <li>Sound system plan locked (WiiM × 3 + Voice PE × 3)</li>
+            <li>Paige workspace files prepared</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot active">🔄</div>
+        <div class="tl-content">
+          <div class="tl-date">This week (18-22 Feb 2026)</div>
+          <div class="tl-title">Hardware Arrives — Stack Deploys</div>
+          <ul class="tl-items">
+            <li>🚚 Drives arriving ~19 Feb — install, configure RAID 1</li>
+            <li>Wire Mac Mini to router via Ethernet</li>
+            <li>Deploy Portainer → AdGuard → Navidrome (first services)</li>
+            <li>Move Bedroom 3 mesh node to garden/outbuilding</li>
+            <li>Order HA Voice PE (£56) for Phase 1 testing</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot soon">⏳</div>
+        <div class="tl-content">
+          <div class="tl-date">Next 2 Weeks (Feb-Mar 2026)</div>
+          <div class="tl-title">Full Stack Deploy</div>
+          <ul class="tl-items">
+            <li>Deploy Immich, Jellyfin, Vaultwarden, Paperless-ngx</li>
+            <li>Deploy full *arr stack (Sonarr, Radarr, Prowlarr, qBit+VPN)</li>
+            <li>Deploy Kavita + Readarr, start ebook library</li>
+            <li>Install Home Assistant on Mac Mini</li>
+            <li>Test mDNS on Asus mesh (before buying WiiM)</li>
+            <li>Extract Chrissie's Kindle reading history</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot">🎵</div>
+        <div class="tl-content">
+          <div class="tl-date">March 2026</div>
+          <div class="tl-title">Sound + Paige</div>
+          <ul class="tl-items">
+            <li>Buy WiiM Sound Lite for kitchen (Phase 2, £229)</li>
+            <li>Set up Music Assistant with Spotify + Navidrome</li>
+            <li>Configure OpenClaw multi-agent for Paige</li>
+            <li>Build Paige recommendation engine</li>
+            <li>Order Kobo Libra Colour (~mid March)</li>
+            <li>Configure KOReader + OPDS → Kavita</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot" style="background: rgba(163,113,247,0.2); border-color: var(--purple);">🎂</div>
+        <div class="tl-content">
+          <div class="tl-date">1 April 2026</div>
+          <div class="tl-title" style="color: var(--purple);">Paige Launch — Chrissie's Birthday 🎁</div>
+          <ul class="tl-items">
+            <li>Kobo Libra Colour unwrapped, pre-loaded</li>
+            <li>Paige Telegram bot goes live</li>
+            <li>50-100+ books curated and ready</li>
+            <li>"Picked for You" shelf populated</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot">🔊</div>
+        <div class="tl-content">
+          <div class="tl-date">Spring 2026</div>
+          <div class="tl-title">Full Audio Rollout</div>
+          <ul class="tl-items">
+            <li>Phase 3: Lounge + Upstairs WiiM Sound Lites + Voice PEs (£570)</li>
+            <li>Ethernet backhaul to kitchen node (£30-40)</li>
+            <li>rclone backup to Backblaze B2</li>
+            <li>Photo consolidation → Immich</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot">🌿</div>
+        <div class="tl-content">
+          <div class="tl-date">Summer 2026</div>
+          <div class="tl-title">Garden Zone + Cameras</div>
+          <ul class="tl-items">
+            <li>Garden audio: WiiM Amp + outdoor passive speakers (~£400-450)</li>
+            <li>Frigate NVR + 4-camera security system (~£400)</li>
+            <li>Zigbee sensor network (Aqara sensors + SLZB-06, ~£100)</li>
+            <li>Smart lighting throughout</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <strong>Project Homestead</strong> · Build Log #001 ·
+  Hampshire, UK · Started Feb 2026 ·
+  Built by Aran with Basil (Claude Opus 4.6)
+  <br><br>
+  <span style="color: var(--text-dim); font-size: 12px;">
+    🔨 The Workshop · Self-hosted, privacy-first, Basil-centric
+  </span>
+</footer>
+
+</body>
+</html>
